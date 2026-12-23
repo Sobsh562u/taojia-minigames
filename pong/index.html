@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>乒乓球</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#1b2430,#0d1014 70%);
+    color:#e8e8ea;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+  h1{margin:0;font-size:18px;font-weight:600;letter-spacing:1px}
+  canvas{width:min(92vw,560px);aspect-ratio:3/2;border-radius:16px;border:1px solid #232830;
+    background:#0b0e12;touch-action:none;display:block}
+  .hint{font-size:12px;color:#9aa0a6}
+  button{padding:9px 20px;border-radius:999px;border:1px solid #3d7eff;background:#1a2740;
+    color:#cfe1ff;font-size:13px;cursor:pointer}
+  footer{font-size:12px;color:#5f6368}
+  footer a{color:#7cc4ff;text-decoration:none}
+</style>
+</head>
+<body>
+  <h1>乒 乓 球</h1>
+  <canvas id="c" width="600" height="400"></canvas>
+  <div class="hint">移动鼠标 / 手指控制左侧挡板，先得 11 分获胜</div>
+  <button id="restart">重新开始</button>
+  <footer><a href="https://taojia.icu/games/">回游戏厅</a> · <a href="../">第二批合集</a></footer>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+const W=c.width,H=c.height;
+const PW=10,PH=72,BALL=7,WIN=11;
+let player={y:H/2-PH/2,vy:0},ai={y:H/2-PH/2},ball={x:W/2,y:H/2,vx:4.2,vy:2.4},
+    my=0,hiscore=0,over=false;
+function reset(dir){
+  ball={x:W/2,y:H/2,vx:4.2*(dir||1),vy:(Math.random()*2-1)*2.6};
+}
+function draw(){
+  g.fillStyle='#0b0e12';g.fillRect(0,0,W,H);
+  g.strokeStyle='#1c222b';g.lineWidth=2;g.setLineDash([7,9]);
+  g.beginPath();g.moveTo(W/2,0);g.lineTo(W/2,H);g.stroke();g.setLineDash([]);
+  g.fillStyle='#7cc4ff';g.fillRect(8,player.y,PW,PH);
+  g.fillStyle='#f2994a';g.fillRect(W-8-PW,ai.y,PW,PH);
+  g.beginPath();g.arc(ball.x,ball.y,BALL,0,Math.PI*2);g.fillStyle='#e8e8ea';g.fill();
+  g.font='600 30px system-ui';g.textAlign='center';g.fillStyle='#3a4552';
+  g.fillText(my,W/2-60,44);g.fillText(hiscore,W/2+60,44);
+  if(over){
+    g.fillStyle='rgba(11,14,18,.78)';g.fillRect(0,0,W,H);
+    g.fillStyle='#e8e8ea';g.font='600 26px system-ui';
+    g.fillText(my>hiscore?'你赢了':'再来一局',W/2,H/2-6);
+    g.font='14px system-ui';g.fillStyle='#9aa0a6';
+    g.fillText('比分 '+my+' : '+hiscore,W/2,H/2+26);
+  }
+}
+function step(){
+  if(!over){
+    ball.x+=ball.vx;ball.y+=ball.vy;
+    if(ball.y<BALL||ball.y>H-BALL){ball.vy*=-1;ball.y=Math.max(BALL,Math.min(H-BALL,ball.y));}
+    if(ball.x<8+PW+BALL&&ball.y>player.y&&ball.y<player.y+PH&&ball.vx<0){
+      ball.vx=Math.abs(ball.vx)*1.04;
+      ball.vy+=((ball.y-(player.y+PH/2))/PH)*3.4;
+      ball.x=8+PW+BALL;
+    }
+    if(ball.x>W-8-PW-BALL&&ball.y>ai.y&&ball.y<ai.y+PH&&ball.vx>0){
+      ball.vx=-Math.abs(ball.vx)*1.04;
+      ball.vy+=((ball.y-(ai.y+PH/2))/PH)*2.6;
+      ball.x=W-8-PW-BALL;
+    }
+    if(ball.x<-20){hiscore++;ball.vx>0?reset(-1):reset(1);if(hiscore>=WIN)over=true;}
+    if(ball.x>W+20){my++;reset(1);if(my>=WIN)over=true;}
+    const target=ball.y-PH/2+(Math.sin(Date.now()/700)*14);
+    ai.y+=(target-ai.y)*0.085;
+    ai.y=Math.max(0,Math.min(H-PH,ai.y));
+  }
+  player.vy*=0.86;
+  player.y=Math.max(0,Math.min(H-PH,player.y+player.vy));
+  draw();
+  requestAnimationFrame(step);
+}
+function pointer(ev){
+  const r=c.getBoundingClientRect();
+  const y=(ev.clientY-r.top)/r.height*H;
+  player.vy=(y-PH/2-player.y)*0.5;
+}
+c.addEventListener('pointermove',pointer);
+c.addEventListener('pointerdown',pointer);
+document.getElementById('restart').addEventListener('click',()=>{
+  my=0;hiscore=0;over=false;player.y=H/2-PH/2;ai.y=H/2-PH/2;reset(1);
+});
+reset(1);step();
+</script>
+</body>
+</html>
