@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>打地鼠</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#1b2430,#0d1014 70%);
+    color:#e8e8ea;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+  h1{margin:0;font-size:18px;font-weight:600;letter-spacing:1px}
+  .hud{display:flex;gap:18px;font-size:14px;color:#9aa0a6}
+  .hud b{color:#7cc4ff;font-variant-numeric:tabular-nums}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(88vw,420px)}
+  .hole{position:relative;aspect-ratio:1;border-radius:18px;border:1px solid #232830;
+    background:radial-gradient(circle at 50% 120%,#2a1d17,#15181d 60%);overflow:hidden;cursor:pointer}
+  .hole::after{content:"";position:absolute;inset:auto 18% 8% 18%;height:14%;border-radius:50%;background:#000;opacity:.55}
+  .mole{position:absolute;left:50%;bottom:-70%;width:64%;aspect-ratio:1;border-radius:50% 50% 44% 44%;
+    background:radial-gradient(circle at 40% 32%,#c98b5e,#8a5330 70%);
+    transform:translateX(-50%);transition:bottom .12s ease-out}
+  .mole::before,.mole::after{content:"";position:absolute;top:30%;width:16%;aspect-ratio:1;border-radius:50%;background:#231a14}
+  .mole::before{left:24%}.mole::after{right:24%}
+  .hole.up .mole{bottom:6%}
+  .hole.hit{animation:pop .18s}
+  @keyframes pop{50%{transform:scale(.94)}}
+  .msg{height:20px;font-size:13px;color:#f2c94c}
+  button.start{padding:10px 22px;border-radius:999px;border:1px solid #3d7eff;background:#1a2740;
+    color:#cfe1ff;font-size:14px;cursor:pointer}
+  button.start:hover{background:#22345a}
+  footer{font-size:12px;color:#5f6368;margin-top:6px}
+  footer a{color:#7cc4ff;text-decoration:none}
+</style>
+</head>
+<body>
+  <h1>打 地 鼠</h1>
+  <div class="hud"><span>得分 <b id="score">0</b></span><span>连击 <b id="combo">0</b></span><span>剩余 <b id="time">30</b>s</span></div>
+  <div class="board" id="board"></div>
+  <div class="msg" id="msg">点“开始”敲 30 秒</div>
+  <button class="start" id="start">开始</button>
+  <footer><a href="https://taojia.icu/games/">回游戏厅</a> · <a href="../">第二批合集</a></footer>
+<script>
+const board=document.getElementById('board'),scoreEl=document.getElementById('score'),
+      comboEl=document.getElementById('combo'),timeEl=document.getElementById('time'),msgEl=document.getElementById('msg');
+let score=0,combo=0,best=0,timeLeft=30,active=-1,running=false,popTimer=null,tickTimer=null;
+const holes=[];
+for(let i=0;i<9;i++){
+  const d=document.createElement('div');
+  d.className='hole';d.dataset.i=i;
+  d.innerHTML='<div class="mole"></div>';
+  d.addEventListener('pointerdown',()=>hit(i));
+  board.appendChild(d);holes.push(d);
+}
+function render(){
+  scoreEl.textContent=score;comboEl.textContent=combo;timeEl.textContent=timeLeft;
+}
+function pop(){
+  holes.forEach(h=>h.classList.remove('up'));
+  const t=Math.random()*9|0;
+  active=t;holes[t].classList.add('up');
+  const speed=Math.max(420,900-timeLeft*14);
+  popTimer=setTimeout(pop,speed);
+}
+function hit(i){
+  if(!running||i!==active)return;
+  holes[i].classList.remove('up');
+  holes[i].classList.add('hit');
+  setTimeout(()=>holes[i].classList.remove('hit'),180);
+  active=-1;combo++;score+=1+Math.min(4,combo/3|0);
+  if(combo>best){best=combo;msgEl.textContent='连击 '+best+'！';}
+  render();
+}
+function start(){
+  if(running)return;
+  running=true;score=0;combo=0;best=0;timeLeft=30;active=-1;render();
+  msgEl.textContent='开敲！';
+  pop();
+  tickTimer=setInterval(()=>{
+    timeLeft--;render();
+    if(timeLeft<=0)stop();
+  },1000);
+}
+function stop(){
+  running=false;clearTimeout(popTimer);clearInterval(tickTimer);
+  holes.forEach(h=>h.classList.remove('up'));
+  msgEl.textContent='时间到，得分 '+score+'（最高连击 '+best+'）';
+}
+document.getElementById('start').addEventListener('click',start);
+render();
+</script>
+</body>
+</html>
